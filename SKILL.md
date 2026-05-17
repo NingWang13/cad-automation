@@ -1277,6 +1277,212 @@ class ParametricTemplateEngine:
         filename = f"bracket_{width}x{height}x{thickness}.dxf"
         doc.saveas(filename)
         return filename
+
+    def _gen_hex_bolt_2d(self, diameter, length, thread_pitch):
+        import ezdxf
+        from ezdxf import zoom
+        import math
+        doc = ezdxf.new(setup=True)
+        doc.units = ezdxf.units.MM
+        msp = doc.modelspace()
+        doc.layers.add("OUTLINE", color=7)
+        doc.layers.add("THREAD", color=1, linetype="DASHED")
+        doc.layers.add("CENTER", color=1, linetype="CENTER")
+
+        head_height = diameter * 0.7
+        head_width = diameter * 1.5
+        shank_x = head_width / 2 + 5
+
+        head_points = []
+        for i in range(6):
+            angle = math.radians(60 * i)
+            x = head_width / 2 * math.cos(angle)
+            y = head_width / 2 * math.sin(angle)
+            head_points.append((x, y))
+        head_points.append(head_points[0])
+        msp.add_lwpolyline(head_points, dxfattribs={"layer": "OUTLINE"})
+
+        msp.add_line((diameter / 2, -head_height / 2), (diameter / 2, head_height / 2),
+                     dxfattribs={"layer": "OUTLINE"})
+        msp.add_line((-diameter / 2, -head_height / 2), (-diameter / 2, head_height / 2),
+                     dxfattribs={"layer": "OUTLINE"})
+
+        for y in range(int(-length / 2), int(length / 2), int(thread_pitch)):
+            msp.add_line((diameter / 2 - 1, y), (diameter / 2, y),
+                         dxfattribs={"layer": "THREAD"})
+            msp.add_line((-diameter / 2 + 1, y), (-diameter / 2, y),
+                         dxfattribs={"layer": "THREAD"})
+
+        msp.add_line((0, -head_height / 2 - length / 2), (0, head_height / 2 + length / 2),
+                     dxfattribs={"layer": "CENTER"})
+
+        zoom.extents(msp)
+        filename = f"hex_bolt_M{diameter}x{length}.dxf"
+        doc.saveas(filename)
+        return filename
+
+    def _gen_hex_bolt_3d(self, diameter, length, thread_pitch):
+        import cadquery as cq
+        import math
+        head_height = diameter * 1.5
+        head_width = diameter * 1.5
+
+        head = cq.Workplane("XY").polygon(6, head_width).extrude(head_height)
+        shank = (
+            cq.Workplane("XY")
+            .workplane(offset=-length)
+            .circle(diameter / 2)
+            .extrude(length)
+        )
+        result = head.union(shank)
+        filename = f"hex_bolt_M{diameter}x{length}.step"
+        cq.exporters.export(result, filename)
+        return filename
+
+    def _gen_stepped_shaft_2d(self, segments):
+        import ezdxf
+        from ezdxf import zoom
+        doc = ezdxf.new(setup=True)
+        doc.units = ezdxf.units.MM
+        msp = doc.modelspace()
+        doc.layers.add("OUTLINE", color=7)
+        doc.layers.add("CENTER", color=1, linetype="CENTER")
+
+        x_pos = 0
+        for dia, length in segments:
+            half_d = dia / 2
+            msp.add_line((x_pos, half_d), (x_pos + length, half_d),
+                         dxfattribs={"layer": "OUTLINE"})
+            msp.add_line((x_pos, -half_d), (x_pos + length, -half_d),
+                         dxfattribs={"layer": "OUTLINE"})
+            if x_pos == 0:
+                msp.add_line((x_pos, -half_d), (x_pos, half_d),
+                             dxfattribs={"layer": "OUTLINE"})
+            x_pos += length
+        last_dia = segments[-1][0]
+        msp.add_line((x_pos, -last_dia / 2), (x_pos, last_dia / 2),
+                     dxfattribs={"layer": "OUTLINE"})
+
+        total_length = sum(l for _, l in segments)
+        msp.add_line((0, 0), (total_length, 0),
+                     dxfattribs={"layer": "CENTER"})
+
+        zoom.extents(msp)
+        filename = f"stepped_shaft_{len(segments)}seg.dxf"
+        doc.saveas(filename)
+        return filename
+
+    def _gen_stepped_shaft_3d(self, segments):
+        import cadquery as cq
+        result = cq.Workplane("XY")
+        z_pos = 0
+        for dia, length in segments:
+            result = (
+                result.workplane(offset=z_pos)
+                .circle(dia / 2)
+                .extrude(length)
+            )
+            z_pos += length
+        filename = f"stepped_shaft_{len(segments)}seg.step"
+        cq.exporters.export(result, filename)
+        return filename
+
+    def _gen_spur_gear_2d(self, module, teeth, thickness, pressure_angle=20):
+        import ezdxf
+        from ezdxf import zoom
+        import math
+        doc = ezdxf.new(setup=True)
+        doc.units = ezdxf.units.MM
+        msp = doc.modelspace()
+        doc.layers.add("OUTLINE", color=7)
+        doc.layers.add("CENTER", color=1, linetype="CENTER")
+        doc.layers.add("PITCH", color=3, linetype="DASHED")
+
+        pitch_radius = module * teeth / 2
+        addendum = module
+        dedendum = 1.25 * module
+        outer_radius = pitch_radius + addendum
+        root_radius = pitch_radius - dedendum
+
+        points = []
+        tooth_angle = 360 / teeth
+        for i in range(teeth):
+            base_angle = i * tooth_angle
+            points.append((root_radius * math.cos(math.radians(base_angle - tooth_angle * 0.15)),
+                           root_radius * math.sin(math.radians(base_angle - tooth_angle * 0.15))))
+            points.append((outer_radius * math.cos(math.radians(base_angle - tooth_angle * 0.05)),
+                           outer_radius * math.sin(math.radians(base_angle - tooth_angle * 0.05))))
+            points.append((outer_radius * math.cos(math.radians(base_angle + tooth_angle * 0.05)),
+                           outer_radius * math.sin(math.radians(base_angle + tooth_angle * 0.05))))
+            points.append((root_radius * math.cos(math.radians(base_angle + tooth_angle * 0.15)),
+                           root_radius * math.sin(math.radians(base_angle + tooth_angle * 0.15))))
+        points.append(points[0])
+        msp.add_lwpolyline(points, dxfattribs={"layer": "OUTLINE"})
+        msp.add_circle((0, 0), root_radius * 0.3, dxfattribs={"layer": "OUTLINE"})
+        msp.add_circle((0, 0), pitch_radius, dxfattribs={"layer": "PITCH"})
+        msp.add_line((-outer_radius - 5, 0), (outer_radius + 5, 0),
+                     dxfattribs={"layer": "CENTER"})
+        msp.add_line((0, -outer_radius - 5), (0, outer_radius + 5),
+                     dxfattribs={"layer": "CENTER"})
+
+        zoom.extents(msp)
+        filename = f"spur_gear_m{module}_z{teeth}.dxf"
+        doc.saveas(filename)
+        return filename
+
+    def _gen_spur_gear_3d(self, module, teeth, thickness, pressure_angle=20):
+        import cadquery as cq
+        import math
+        pitch_radius = module * teeth / 2
+        addendum = module
+        dedendum = 1.25 * module
+        outer_radius = pitch_radius + addendum
+        root_radius = pitch_radius - dedendum
+
+        points = []
+        tooth_angle = 360 / teeth
+        for i in range(teeth):
+            base_angle = i * tooth_angle
+            points.append((root_radius * math.cos(math.radians(base_angle - tooth_angle * 0.15)),
+                           root_radius * math.sin(math.radians(base_angle - tooth_angle * 0.15))))
+            points.append((outer_radius * math.cos(math.radians(base_angle - tooth_angle * 0.05)),
+                           outer_radius * math.sin(math.radians(base_angle - tooth_angle * 0.05))))
+            points.append((outer_radius * math.cos(math.radians(base_angle + tooth_angle * 0.05)),
+                           outer_radius * math.sin(math.radians(base_angle + tooth_angle * 0.05))))
+            points.append((root_radius * math.cos(math.radians(base_angle + tooth_angle * 0.15)),
+                           root_radius * math.sin(math.radians(base_angle + tooth_angle * 0.15))))
+
+        result = (
+            cq.Workplane("XY")
+            .polyline(points).close()
+            .extrude(thickness)
+            .faces(">Z").workplane()
+            .hole(root_radius * 0.6)
+        )
+        filename = f"spur_gear_m{module}_z{teeth}.step"
+        cq.exporters.export(result, filename)
+        return filename
+
+    def _gen_l_bracket_3d(self, width, height, thickness, hole_dia, hole_positions):
+        import cadquery as cq
+        leg1 = cq.Workplane("XY").box(width, thickness, height)
+        leg2 = (
+            cq.Workplane("XY")
+            .workplane(offset=width - thickness)
+            .box(thickness, height, height)
+        )
+        result = leg1.union(leg2)
+
+        for x, y in hole_positions:
+            result = (
+                result.faces("<X").workplane(offset=x)
+                .center(0, y - height / 2)
+                .hole(hole_dia, throughAll=True)
+            )
+
+        filename = f"bracket_{width}x{height}x{thickness}.step"
+        cq.exporters.export(result, filename)
+        return filename
 ```
 
 ### 12.3 Template Interaction Flow
@@ -1426,6 +1632,9 @@ class BOMGenerator:
 ### 13.3 BOM from STEP Assembly
 
 ```python
+import re
+from collections import defaultdict
+
 def bom_from_step_assembly(step_path):
     """
     Extract part names and quantities from STEP assembly file.
@@ -1483,6 +1692,7 @@ Geometric Dimensioning and Tolerancing annotation for precision engineering draw
 ### 14.2 GD&T Annotation Engine
 
 ```python
+import os
 import ezdxf
 from ezdxf.math import Vec3
 
