@@ -36,19 +36,20 @@ env/
 Thumbs.db
 desktop.ini
 
-# Generated CAD output files (optional - uncomment if you don't want to track generated files)
-# *.dxf
-# *.dwg
-# *.step
-# *.stp
-# *.stl
-# *.iges
-# *.igs
+# Generated CAD output files (do not track generated files)
+*.dxf
+*.dwg
+*.step
+*.stp
+*.stl
+*.iges
+*.igs
+cad_output/
 
 # Generated BOM/Report files
-# *.xlsx
-# *.csv
-# *_report.txt
+*.xlsx
+*.csv
+*_report.txt
 
 # Node modules (if any)
 node_modules/

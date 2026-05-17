@@ -21,12 +21,25 @@ CAD 自动化技能包，支持 AutoCAD、SolidWorks、FreeCAD 等主流 CAD 软
 
 ```
 cad-automation/
-├── SKILL.md              ← 主技能文件（Trae IDE 使用）
-├── README.md             ← 安装指南（本文件）
-└── adapters/
-    ├── openai-gpt.md     ← ChatGPT Custom GPT 适配器
-    ├── cursor.mdc        ← Cursor IDE Rules 适配器
-    └── system-prompt.txt ← 通用系统提示词（Gemini/Copilot/Claude 等）
+├── SKILL.md                    ← 主技能文件（Trae IDE 使用）
+├── README.md                   ← 安装指南（本文件）
+├── adapters/
+│   ├── openai-gpt.md           ← OpenAI GPT / ChatGPT 适配器
+│   ├── cursor.mdc              ← Cursor IDE Rules 适配器
+│   ├── system-prompt.txt       ← 通用系统提示词（Fallback）
+│   ├── gemini.md               ← Google Gemini 适配器
+│   ├── github-copilot.md       ← GitHub Copilot 适配器
+│   ├── claude.md               ← Claude AI (Anthropic) 适配器
+│   ├── qwen.md                 ← 通义千问 (Alibaba) 适配器
+│   ├── windsurf.md             ← Windsurf / Codeium 适配器
+│   ├── cad_unified.py          ← 统一接口调用标准（核心路由层）
+│   ├── test_adapters.py        ← 自动化适配测试脚本
+│   ├── ADAPTER_DOCS.md         ← 适配文档：平台特性分析 + FAQ
+│   └── COMPATIBILITY_REPORT.md ← 兼容性测试报告
+└── scripts/
+    ├── setup_conda_env.bat     ← Windows 环境安装脚本
+    ├── setup_conda_env.sh      ← Linux/Mac 环境安装脚本
+    └── check_consistency.py    ← 一致性检查脚本
 ```
 
 ## 安装指南
@@ -80,7 +93,72 @@ cad-automation/
 
 ---
 
-### 方式四：Google Gemini / GitHub Copilot / Amazon Q / 其他通用 LLM
+### 方式四：Google Gemini
+
+**适用人群：** 使用 Google Gemini 的用户
+
+1. 打开 gemini.google.com
+2. 进入 Settings → Custom Instructions
+3. 将 `adapters/gemini.md` 的**全部内容**粘贴进去
+4. 保存设置
+
+**特性：** Gemini 支持 1M token 上下文窗口，可直接分析大型 DXF 文件。原生支持图片输入，适合草图转 CAD 工作流。
+
+---
+
+### 方式五：GitHub Copilot
+
+**适用人群：** 使用 VS Code + GitHub Copilot 的开发者
+
+1. 打开 VS Code
+2. 进入 Copilot Chat → Settings → System Prompt
+3. 将 `adapters/github-copilot.md` 的**全部内容**粘贴进去
+4. 保存设置
+
+**特性：** 利用 `@workspace` 上下文感知，可引用项目中已有的 CAD 文件。生成的 Python 脚本可直接保存并运行。
+
+---
+
+### 方式六：Claude AI
+
+**适用人群：** 使用 Claude (claude.ai) 的用户
+
+1. 打开 claude.ai
+2. 进入 Settings → Custom Instructions
+3. 将 `adapters/claude.md` 的**全部内容**粘贴进去
+4. 保存设置
+
+**特性：** 支持 200K token 上下文和文件上传（最大 10MB），可直接处理 DXF/STEP 文件。建议使用 claude-sonnet-4 进行代码生成。
+
+---
+
+### 方式七：通义千问
+
+**适用人群：** 使用通义千问/阿里云的用户
+
+1. 打开对应平台
+2. 找到 Custom Instructions 或系统提示词设置
+3. 将 `adapters/qwen.md` 的**全部内容**粘贴进去
+4. 保存设置
+
+**特性：** 全中文交互，代码注释使用英文保证兼容性。支持图片理解，适合中文用户。
+
+---
+
+### 方式八：Windsurf / Codeium
+
+**适用人群：** 使用 Windsurf IDE 的开发者
+
+1. 打开 Windsurf IDE
+2. 在 `.windsurf/rules/` 目录下创建规则文件
+3. 将 `adapters/windsurf.md` 的**全部内容**粘贴进去
+4. 保存设置
+
+**特性：** 支持 Cascade 智能体模式，可直接创建和修改文件。集成终端访问，可运行验证命令。
+
+---
+
+### 方式九：其他通用 LLM（Fallback）
 
 **适用人群：** 使用其他 AI 平台的用户
 
@@ -93,12 +171,8 @@ cad-automation/
 
 | 平台 | 设置路径 |
 |------|---------|
-| Google Gemini | gemini.google.com → Settings → Custom Instructions |
-| GitHub Copilot | VS Code → Copilot Chat → Settings → System Prompt |
 | Amazon Q | Q Developer → Settings → Custom Instructions |
-| Claude | claude.ai → Settings → Custom Instructions |
 | JetBrains AI | Settings → Tools → AI Assistant → System Prompt |
-| Windsurf | .windsurf/rules/ 目录下创建规则文件 |
 | Continue.dev | .continue/config.json 中配置 systemPrompt |
 
 ---

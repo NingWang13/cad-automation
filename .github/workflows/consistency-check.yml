@@ -1,0 +1,37 @@
+name: Adapter Consistency Check
+
+on:
+  push:
+    paths:
+      - '.trae/skills/cad-automation/SKILL.md'
+      - '.trae/skills/cad-automation/adapters/**'
+      - '.trae/skills/cad-automation/scripts/check_consistency.py'
+  pull_request:
+    paths:
+      - '.trae/skills/cad-automation/SKILL.md'
+      - '.trae/skills/cad-automation/adapters/**'
+  schedule:
+    - cron: '0 9 * * 1'
+
+jobs:
+  consistency-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run consistency check
+        working-directory: .trae/skills/cad-automation
+        run: python scripts/check_consistency.py
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: consistency-report
+          path: .trae/skills/cad-automation/consistency_report.txt
