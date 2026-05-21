@@ -1,0 +1,58 @@
+export const theme = {
+  colors: {
+    bgPrimary: '#0f1117',
+    bgSecondary: '#161822',
+    bgTertiary: '#1e2030',
+    bgElevated: '#262840',
+    bgInput: '#1a1c2e',
+    bgHover: '#2a2c42',
+    bgActive: '#3a3c56',
+    textPrimary: '#e8e6f0',
+    textSecondary: '#9896a8',
+    textMuted: '#5a5872',
+    textDisabled: '#3a3852',
+    accent: '#f59e0b',
+    accentHover: '#fbbf24',
+    accentSubtle: 'rgba(245, 158, 11, 0.1)',
+    accentLight: 'rgba(245, 158, 11, 0.2)',
+    success: '#22c55e',
+    warning: '#eab308',
+    error: '#ef4444',
+    info: '#3b3b5c',
+    border: '#2a2c42',
+    borderLight: '#1e2030',
+    gridColor: 'rgba(42, 44, 66, 0.3)',
+    gridColorMajor: 'rgba(42, 44, 66, 0.6)',
+  },
+  fonts: {
+    display: "'Space Grotesk', sans-serif",
+    body: "'Inter', sans-serif",
+    mono: "'JetBrains Mono', monospace",
+  },
+  spacing: {
+    xs: '4px',
+    sm: '8px',
+    md: '12px',
+    lg: '16px',
+    xl: '24px',
+    xxl: '32px',
+  },
+  borderRadius: {
+    sm: '4px',
+    md: '8px',
+    lg: '12px',
+    full: '9999px',
+  },
+  shadows: {
+    sm: '0 1px 2px rgba(0, 0, 0, 0.3)',
+    md: '0 4px 6px rgba(0, 0, 0, 0.4)',
+    lg: '0 10px 15px rgba(0, 0, 0, 0.5)',
+  },
+  transitions: {
+    fast: '150ms ease',
+    normal: '250ms ease',
+    slow: '400ms ease',
+  },
+} as const
+
+export type Theme = typeof theme
